@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anam AI Interview Studio</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    .studio-shell {
+      background: linear-gradient(145deg, rgba(12, 24, 48, 0.94), rgba(7, 15, 32, 0.98));
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 22px 50px rgba(2, 6, 23, 0.55);
+    }
+
+    .studio-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.18);
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(30, 58, 138, 0.35);
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      color: #bfdbfe;
+    }
+
+    .status-pill.live {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .status-pill.error {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-pill.live .dot {
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.45;
+        transform: scale(1.25);
+      }
+    }
+
+    .meta-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .timer-badge {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      padding: 5px 11px;
+      border-radius: 10px;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 840px) {
+      .video-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-card {
+      position: relative;
+      background: #050b18;
+      border: 1px solid rgba(59, 130, 246, 0.24);
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .side-card {
+      position: relative;
+      background: #071022;
+      border: 1px solid rgba(59, 130, 246, 0.22);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 410px;
+    }
+
+    .cam-wrap {
+      position: relative;
+      flex: 1;
+      background: #040914;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 230px;
+    }
+
+    #jordan-video {
+      width: 100%;
+      height: 100%;
+      max-height: 440px;
+      object-fit: cover;
+      display: block;
+      background: #050b18;
+    }
+
+    #candidate-video {
+      width: 100%;
+      height: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: block;
+    }
+
+    .speaker-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(6, 12, 26, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      z-index: 3;
+    }
+
+    .overlay-prompt {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(17, 36, 74, 0.92), rgba(6, 12, 26, 0.97));
+      z-index: 4;
+    }
+
+    .overlay-prompt.hidden {
+      display: none;
+    }
+
+    .overlay-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      color: #f8fafc;
+    }
+
+    .overlay-desc {
+      font-size: 14px;
+      color: #cbd5e1;
+      max-width: 400px;
+      line-height: 1.55;
+      margin: 0 0 18px 0;
+    }
+
+    .caption-bar {
+      background: rgba(7, 14, 29, 0.92);
+      border-top: 1px solid rgba(59, 130, 246, 0.2);
+      padding: 10px 14px;
+      min-height: 52px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .caption-speaker {
+      color: #38bdf8;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .side-info {
+      padding: 14px;
+      border-top: 1px solid rgba(59, 130, 246, 0.16);
+      background: rgba(11, 22, 44, 0.85);
+    }
+
+    .side-info-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin: 0 0 6px 0;
+    }
+
+    .side-info-text {
+      font-size: 12.5px;
+      color: #94a3b8;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .cam-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      color: #94a3b8;
+      font-size: 12.5px;
+      background: #071022;
+    }
+
+    .cam-fallback.hidden {
+      display: none;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(59, 130, 246, 0.18);
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 10px 18px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      background: rgba(15, 29, 54, 0.9);
+      color: #e2e8f0;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: rgba(30, 58, 138, 0.65);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      border: none;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #1d4ed8, #0369a1);
+      box-shadow: 0 12px 28px rgba(14, 165, 233, 0.42);
+    }
+
+    .btn-danger {
+      background: rgba(185, 28, 28, 0.85);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(220, 38, 38, 0.95);
+      border-color: #fca5a5;
+    }
+
+    .error-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(127, 29, 29, 0.45);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+      font-size: 13px;
+      display: none;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="studio-shell" id="studio-root">
+
+    <div class="studio-topbar">
+      <div class="status-group">
+        <div class="status-pill" id="status-pill">
+          <span class="dot"></span>
+          <span id="status-text">Ready to Connect</span>
+        </div>
+      </div>
+
+      <div class="meta-group">
+        <span id="turns-count">0 turns recorded</span>
+        <span class="timer-badge" id="timer-display">00:00</span>
+      </div>
+    </div>
+
+    <div class="video-grid">
+
+      <div class="stage-card">
+
+        <div class="speaker-tag">Jordan · AI Video Interviewer</div>
+
+        <video id="jordan-video" autoplay playsinline></video>
+
+        <div class="overlay-prompt" id="start-overlay">
+
+          <h3 class="overlay-title" id="overlay-title">
+            Ready to Meet Jordan
+          </h3>
+
+          <p class="overlay-desc">
+            Click below to enable your microphone and camera and start your live video interview.
+          </p>
+
+          <button class="btn-primary" id="join-btn" type="button">
+            Join Live Interview with Jordan
+          </button>
+
+        </div>
+
+        <div class="caption-bar" id="caption-bar">
+          <span class="caption-speaker">Captions:</span>
+          <span id="caption-text">
+            Live conversation captions will appear here once Jordan connects.
+          </span>
+        </div>
+
+      </div>
+
+      <div class="side-card">
+
+        <div class="cam-wrap">
+
+          <div class="speaker-tag" id="candidate-tag">
+            Candidate Camera
+          </div>
+
+          <video id="candidate-video" autoplay muted playsinline></video>
+
+          <div class="cam-fallback" id="cam-fallback">
+            Camera preview will appear once browser permissions are granted.
+          </div>
+
+        </div>
+
+        <div class="side-info">
+
+          <p class="side-info-title" id="session-role-title">
+            Interview Session
+          </p>
+
+          <p class="side-info-text">
+            Speak clearly into your microphone. Jordan asks one question at a time and listens for your response before following up.
+          </p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="error-banner" id="error-banner"></div>
+
+    <div class="controls-bar">
+
+      <div class="btn-row">
+        <button id="mute-btn" type="button" disabled>
+          Mute Mic
+        </button>
+
+        <button id="cam-btn" type="button" disabled>
+          Camera Off
+        </button>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-danger" id="end-btn" type="button" disabled>
+          End Interview
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script type="module">
+
+    import {
+      createClient,
+      AnamEvent
+    } from "https://esm.sh/@anam-ai/js-sdk@latest";
+
+
+    // -------------------------------------
+    // STREAMLIT COMMUNICATION
+    // -------------------------------------
+
+    function sendToStreamlit(type, payload = {}) {
+
+      window.parent.postMessage(
+        {
+          isStreamlitMessage: true,
+          type,
+          ...payload
+        },
+        "*"
+      );
+
+    }
+
+
+    function updateFrameHeight() {
+
+      const root = document.getElementById("studio-root");
+
+      const height = root
+        ? root.offsetHeight + 16
+        : 640;
+
+      sendToStreamlit(
+        "streamlit:setFrameHeight",
+        { height }
+      );
+
+    }
+
+
+    // -------------------------------------
+    // SESSION STATE
+    // -------------------------------------
+
+    let sessionToken = null;
+
+    let anamClient = null;
+
+    let sessionId = null;
+
+    let latestMessages = [];
+
+    let localCameraStream = null;
+
+    let isMicMuted = false;
+
+    let isCamOff = false;
+
+    let isConnected = false;
+
+    let hasEnded = false;
+
+    let startTimestamp = null;
+
+    let timerInterval = null;
+
+    let isJoining = false;
+
+
+    // -------------------------------------
+    // HTML ELEMENTS
+    // -------------------------------------
+
+    const statusPill =
+      document.getElementById("status-pill");
+
+    const statusText =
+      document.getElementById("status-text");
+
+    const turnsCount =
+      document.getElementById("turns-count");
+
+    const timerDisplay =
+      document.getElementById("timer-display");
+
+    const startOverlay =
+      document.getElementById("start-overlay");
+
+    const overlayTitle =
+      document.getElementById("overlay-title");
+
+    const joinBtn =
+      document.getElementById("join-btn");
+
+    const muteBtn =
+      document.getElementById("mute-btn");
+
+    const camBtn =
+      document.getElementById("cam-btn");
+
+    const endBtn =
+      document.getElementById("end-btn");
+
+    const captionText =
+      document.getElementById("caption-text");
+
+    const candidateVideo =
+      document.getElementById("candidate-video");
+
+    const camFallback =
+      document.getElementById("cam-fallback");
+
+    const candidateTag =
+      document.getElementById("candidate-tag");
+
+    const sessionRoleTitle =
+      document.getElementById("session-role-title");
+
+    const errorBanner =
+      document.getElementById("error-banner");
+
+
+    // -------------------------------------
+    // STATUS AND ERROR HANDLING
+    // -------------------------------------
+
+    function setStatus(label, mode = "") {
+
+      statusText.textContent = label;
+
+      statusPill.className =
+        "status-pill" + (mode ? ` ${mode}` : "");
+
+    }
+
+
+    function showError(message) {
+
+      errorBanner.textContent = message;
+
+      errorBanner.classList.add("visible");
+
+      updateFrameHeight();
+
+    }
+
+
+    function clearError() {
+
+      errorBanner.textContent = "";
+
+      errorBanner.classList.remove("visible");
+
+    }
+
+
+    // -------------------------------------
+    // TIMER
+    // -------------------------------------
+
+    function startTimer() {
+
+      startTimestamp = Date.now();
+
+      clearInterval(timerInterval);
+
+      timerInterval = setInterval(() => {
+
+        const secs = Math.floor(
+          (Date.now() - startTimestamp) / 1000
+        );
+
+        const mins = String(
+          Math.floor(secs / 60)
+        ).padStart(2, "0");
+
+        const rem = String(
+          secs % 60
+        ).padStart(2, "0");
+
+        timerDisplay.textContent =
+          `${mins}:${rem}`;
+
+      }, 1000);
+
+    }
+
+
+    function stopTimer() {
+
+      clearInterval(timerInterval);
+
+      timerInterval = null;
+
+    }
+
+
+    // -------------------------------------
+    // CAMERA
+    // -------------------------------------
+
+    async function startLocalCameraPreview() {
+
+      if (
+        !navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia
+      ) {
+
+        camFallback.textContent =
+          "Camera preview is unavailable in this browser.";
+
+        camFallback.classList.remove("hidden");
+
+        return;
+
+      }
+
+      try {
+
+        localCameraStream =
+          await navigator.mediaDevices.getUserMedia({
+
+            video: {
+              width: { ideal: 640 },
+              height: { ideal: 480 }
+            },
+
+            audio: false
+
+          });
+
+        candidateVideo.srcObject =
+          localCameraStream;
+
+        await candidateVideo.play().catch(() => {});
+
+        camFallback.classList.add("hidden");
+
+        camBtn.disabled = false;
+
+      } catch (error) {
+
+        console.warn("Camera permission error:", error);
+
+        camFallback.textContent =
+          "Camera permission unavailable. The audio interview can still continue.";
+
+        camFallback.classList.remove("hidden");
+
+        camBtn.disabled = true;
+
+      }
+
+    }
+
+
+    function stopLocalCamera() {
+
+      if (localCameraStream) {
+
+        localCameraStream
+          .getTracks()
+          .forEach(track => track.stop());
+
+        localCameraStream = null;
+
+      }
+
+      candidateVideo.srcObject = null;
+
+    }
+
+
+    // -------------------------------------
+    // END INTERVIEW
+    // -------------------------------------
+
+    async function finishInterview(reason = "user_ended") {
+
+      if (hasEnded) return;
+
+      hasEnded = true;
+
+      stopTimer();
+
+      endBtn.disabled = true;
+
+      muteBtn.disabled = true;
+
+      camBtn.disabled = true;
+
+      setStatus("Ending Interview");
+
+      const durationSeconds = startTimestamp
+        ? Math.floor(
+            (Date.now() - startTimestamp) / 1000
+          )
+        : 0;
+
+      const clientToStop = anamClient;
+
+      anamClient = null;
+
+      isConnected = false;
+
+      if (clientToStop) {
+
+        try {
+
+          await clientToStop.stopStreaming();
+
+        } catch (error) {
+
+          console.warn(
+            "Anam stopStreaming error:",
+            error
+          );
+
+        }
+
+      }
+
+      stopLocalCamera();
+
+      setStatus("Interview Ended");
+
+      sendToStreamlit(
+        "streamlit:setComponentValue",
+        {
+          value: {
+            status: "ended",
+            reason,
+            sessionId,
+            messages: latestMessages,
+            durationSeconds
+          }
+        }
+      );
+
+    }
+
+
+    // -------------------------------------
+    // JOIN INTERVIEW
+    // -------------------------------------
+
+    async function joinInterview() {
+
+      if (
+        !sessionToken ||
+        isJoining ||
+        isConnected ||
+        anamClient ||
+        hasEnded
+      ) {
+        return;
+      }
+
+      isJoining = true;
+
+      clearError();
+
+      joinBtn.disabled = true;
+
+      joinBtn.textContent =
+        "Connecting to Jordan...";
+
+      setStatus("Connecting");
+
+      await startLocalCameraPreview();
+
+      try {
+
+        // Create Anam client.
+        // The SDK manages its microphone input.
+
+        anamClient = createClient(sessionToken);
+
+        const client = anamClient;
+
+
+        // -------------------------------------
+        // SESSION READY
+        // -------------------------------------
+
+        client.addListener(
+          AnamEvent.SESSION_READY,
+          (sid) => {
+
+            sessionId = sid;
+
+            console.log(
+              "Anam session ready:",
+              sid
+            );
+
+          }
+        );
+
+
+        // -------------------------------------
+        // CONNECTION ESTABLISHED
+        // -------------------------------------
+
+        client.addListener(
+          AnamEvent.CONNECTION_ESTABLISHED,
+          () => {
+
+            setStatus("Connection Established");
+
+          }
+        );
+
+
+        // -------------------------------------
+        // VIDEO STARTED
+        // -------------------------------------
+
+        client.addListener(
+          AnamEvent.VIDEO_PLAY_STARTED,
+          () => {
+
+            if (hasEnded) return;
+
+            isConnected = true;
+
+            startOverlay.classList.add("hidden");
+
+            setStatus(
+              "Live with Jordan",
+              "live"
+            );
+
+            muteBtn.disabled = false;
+
+            endBtn.disabled = false;
+
+            startTimer();
+
+            updateFrameHeight();
+
+          }
+        );
+
+
+        // -------------------------------------
+        // LIVE MESSAGE EVENTS
+        // -------------------------------------
+
+        client.addListener(
+          AnamEvent.MESSAGE_STREAM_EVENT_RECEIVED,
+          (evt) => {
+
+            if (!evt || !evt.content) return;
+
+            const role =
+              String(evt.role || "").toLowerCase();
+
+            const speakerLabel =
+              role === "persona"
+                ? "Jordan:"
+                : "You:";
+
+            const speakerElement =
+              document.querySelector(
+                ".caption-speaker"
+              );
+
+            if (speakerElement) {
+
+              speakerElement.textContent =
+                speakerLabel;
+
+            }
+
+            captionText.textContent =
+              evt.content;
+
+          }
+        );
+
+
+        // -------------------------------------
+        // MESSAGE HISTORY
+        // -------------------------------------
+
+        client.addListener(
+          AnamEvent.MESSAGE_HISTORY_UPDATED,
+          (messages) => {
+
+            if (Array.isArray(messages)) {
+
+              latestMessages = messages;
+
+              turnsCount.textContent =
+                `${messages.length} turns recorded`;
+
+              console.log(
+                "Conversation history updated:",
+                messages.length
+              );
+
+            }
+
+          }
+        );
+
+
+        // -------------------------------------
+        // CONNECTION CLOSED
+        // -------------------------------------
+
+        client.addListener(
+          AnamEvent.CONNECTION_CLOSED,
+          async (code, details) => {
+
+            if (hasEnded) return;
+
+            isConnected = false;
+
+            stopTimer();
+
+            setStatus(
+              "Disconnected",
+              "error"
+            );
+
+            const message =
+              details ||
+              `Connection closed. Code: ${code ?? "unknown"}`;
+
+            if (latestMessages.length > 0) {
+
+              showError(
+                "The connection closed. Your recorded conversation will be saved."
+              );
+
+              await finishInterview(
+                "connection_closed"
+              );
+
+            } else {
+
+              const oldClient = anamClient;
+
+              anamClient = null;
+
+              if (oldClient) {
+
+                try {
+
+                  await oldClient.stopStreaming();
+
+                } catch (error) {
+
+                  console.warn(error);
+
+                }
+
+              }
+
+              stopLocalCamera();
+
+              joinBtn.disabled = false;
+
+              joinBtn.textContent =
+                "Reconnect to Jordan";
+
+              startOverlay.classList.remove("hidden");
+
+              showError(message);
+
+            }
+
+          }
+        );
+
+
+        // -------------------------------------
+        // START ANAM VIDEO AND AUDIO
+        // -------------------------------------
+
+        // Do not manually send a second greeting.
+        // Anam should handle the persona's initial greeting.
+
+        await client.streamToVideoElement(
+          "jordan-video"
+        );
+
+        console.log(
+          "Anam video and audio streaming started."
+        );
+
+      } catch (error) {
+
+        console.error(
+          "Anam connection error:",
+          error
+        );
+
+        isConnected = false;
+
+        const failedClient = anamClient;
+
+        anamClient = null;
+
+        if (failedClient) {
+
+          try {
+
+            await failedClient.stopStreaming();
+
+          } catch (stopError) {
+
+            console.warn(stopError);
+
+          }
+
+        }
+
+        stopLocalCamera();
+
+        setStatus(
+          "Connection Failed",
+          "error"
+        );
+
+        joinBtn.disabled = false;
+
+        joinBtn.textContent =
+          "Retry Connection";
+
+        startOverlay.classList.remove("hidden");
+
+        const message =
+          error?.message || String(error);
+
+        showError(
+          `Could not start Anam interview: ${message}`
+        );
+
+      } finally {
+
+        isJoining = false;
+
+      }
+
+    }
+
+
+    // -------------------------------------
+    // JOIN BUTTON
+    // -------------------------------------
+
+    joinBtn.addEventListener(
+      "click",
+      joinInterview
+    );
+
+
+    // -------------------------------------
+    // MICROPHONE MUTE / UNMUTE
+    // -------------------------------------
+
+    muteBtn.addEventListener(
+      "click",
+      () => {
+
+        if (!anamClient || !isConnected) {
+          return;
+        }
+
+        try {
+
+          if (isMicMuted) {
+
+            anamClient.unmuteInputAudio();
+
+            isMicMuted = false;
+
+            muteBtn.textContent =
+              "Mute Mic";
+
+          } else {
+
+            anamClient.muteInputAudio();
+
+            isMicMuted = true;
+
+            muteBtn.textContent =
+              "Unmute Mic";
+
+          }
+
+        } catch (error) {
+
+          showError(
+            `Microphone error: ${error.message || error}`
+          );
+
+        }
+
+      }
+    );
+
+
+    // -------------------------------------
+    // CAMERA ON / OFF
+    // -------------------------------------
+
+    camBtn.addEventListener(
+      "click",
+      () => {
+
+        if (!localCameraStream) return;
+
+        isCamOff = !isCamOff;
+
+        localCameraStream
+          .getVideoTracks()
+          .forEach(track => {
+
+            track.enabled = !isCamOff;
+
+          });
+
+        camBtn.textContent =
+          isCamOff
+            ? "Camera On"
+            : "Camera Off";
+
+      }
+    );
+
+
+    // -------------------------------------
+    // END BUTTON
+    // -------------------------------------
+
+    endBtn.addEventListener(
+      "click",
+      () => finishInterview("user_ended")
+    );
+
+
+    // -------------------------------------
+    // STREAMLIT COMPONENT ARGUMENTS
+    // -------------------------------------
+
+    window.addEventListener(
+      "message",
+      (event) => {
+
+        if (
+          !event.data ||
+          event.data.type !== "streamlit:render"
+        ) {
+          return;
+        }
+
+        const args =
+          event.data.args || {};
+
+        if (
+          args.session_token &&
+          args.session_token !== sessionToken
+        ) {
+
+          sessionToken =
+            args.session_token;
+
+        }
+
+        const details =
+          args.candidate_details || {};
+
+        if (details.name) {
+
+          candidateTag.textContent =
+            `${details.name} · Candidate`;
+
+          overlayTitle.textContent =
+            `Ready to Meet Jordan, ${details.name}`;
+
+        }
+
+        if (
+          details.role ||
+          details.interview_type
+        ) {
+
+          sessionRoleTitle.textContent =
+            `${details.role || "Role"} · ` +
+            `${details.interview_type || "Interview"} ` +
+            `(${details.difficulty || "Intermediate"})`;
+
+        }
+
+        updateFrameHeight();
+
+      }
+    );
+
+
+    // -------------------------------------
+    // FRAME RESIZE
+    // -------------------------------------
+
+    window.addEventListener(
+      "resize",
+      updateFrameHeight
+    );
+
+    new ResizeObserver(
+      updateFrameHeight
+    ).observe(document.body);
+
+
+    // -------------------------------------
+    // STREAMLIT COMPONENT READY
+    // -------------------------------------
+
+    sendToStreamlit(
+      "streamlit:componentReady",
+      {
+        apiVersion: 1
+      }
+    );
+
+    updateFrameHeight();
+
+  </script>
+
+</body>
+</html>
